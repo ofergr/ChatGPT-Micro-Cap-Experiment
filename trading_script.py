@@ -1372,8 +1372,16 @@ def log_manual_sell(
 ) -> tuple[float, pd.DataFrame]:
     today = check_weekend()
     if interactive:
+        pnl_line = ""
+        held = chatgpt_portfolio[chatgpt_portfolio["ticker"] == ticker]
+        if not held.empty:
+            sell_cost = float(held["buy_price"].iloc[0]) * shares_sold
+            sell_pnl = sell_price * shares_sold - sell_cost
+            sell_pct = (sell_pnl / sell_cost * 100) if sell_cost else 0.0
+            outcome = "WIN" if sell_pnl > 0 else "LOSS" if sell_pnl < 0 else "BREAK-EVEN"
+            pnl_line = f"\nExpected result: {outcome} {'+' if sell_pnl >= 0 else '-'}${abs(sell_pnl):.2f} ({sell_pct:+.2f}%)"
         reason = input(
-            f"""You are placing a SELL LIMIT for {shares_sold} {ticker} at ${sell_price:.2f}.
+            f"""You are placing a SELL LIMIT for {shares_sold} {ticker} at ${sell_price:.2f}.{pnl_line}
 If this is a mistake, enter 1, or hit Enter."""
         )
     if reason == "1":
